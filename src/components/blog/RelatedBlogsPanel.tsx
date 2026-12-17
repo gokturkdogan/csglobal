@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { buildBlogListPath, buildBlogPath } from "@/lib/paths";
 
 type RelatedBlog = {

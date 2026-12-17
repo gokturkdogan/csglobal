@@ -103,6 +103,7 @@ export async function importEagvsDocument(options: {
 
   const asset = options.skipIfExists
     ? await prisma.siteAsset.create({
+        select: { id: true }, // fileData geri döndürülmesin (network transfer)
         data: {
           countryId: options.countryId,
           fileName,
@@ -115,6 +116,7 @@ export async function importEagvsDocument(options: {
         },
       })
     : await prisma.siteAsset.upsert({
+        select: { id: true }, // fileData geri döndürülmesin (network transfer)
         where: {
           countryId_fileName: { countryId: options.countryId, fileName },
         },
@@ -141,6 +143,7 @@ export async function importEagvsDocument(options: {
   await prisma.siteAsset.update({
     where: { id: asset.id },
     data: { fileUrl: publicUrl },
+    select: { id: true },
   });
 
   return {

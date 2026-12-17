@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { BlogCard } from "@/components/blog/BlogCard";
 import { resolveBlogCardImage } from "@/lib/country-item-image";
 import { getBlogTopicCategoryLabel, type BlogTopicCategoryValue } from "@/lib/blog-topic-categories";

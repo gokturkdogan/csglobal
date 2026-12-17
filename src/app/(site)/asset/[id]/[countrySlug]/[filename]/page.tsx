@@ -10,6 +10,11 @@ type PageProps = {
   params: Promise<{ id: string; countrySlug: string; filename: string }>;
 };
 
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id, countrySlug, filename } = await params;
   const assetId = Number.parseInt(id, 10);
@@ -47,6 +52,7 @@ export default async function SiteAssetPage({ params }: PageProps) {
     asset.id,
     asset.country.slug,
     asset.fileName,
+    asset.updatedAt.getTime(),
   );
 
   return (

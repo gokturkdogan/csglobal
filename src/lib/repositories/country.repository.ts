@@ -1,9 +1,27 @@
-import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 
 const activeCountry = { isActive: true };
 
-export const findActiveCountries = cache(async () => {
+/**
+ * Aktif ülke slug listesi (tek hafif sorgu, cache'li).
+ * `[countrySlug]` rotası bilinmeyen tüm üst seviye URL'leri yakaladığı için (bot taramaları,
+ * /wp-login.php vb.) slug önce bu listeden kontrol edilir; geçersizse DB'ye hiç gidilmez.
+ */
+const findActiveCountrySlugs = publicQuery("active-country-slugs", async () => {
+  const rows = await prisma.country.findMany({
+    where: activeCountry,
+    select: { slug: true },
+  });
+  return rows.map((row) => row.slug);
+});
+
+export async function isActiveCountrySlug(slug: string): Promise<boolean> {
+  const slugs = await findActiveCountrySlugs();
+  return slugs.includes(slug);
+}
+
+export const findActiveCountries = publicQuery("active-countries", async () => {
   const countries = await prisma.country.findMany({
     where: activeCountry,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -37,14 +55,26 @@ export const findActiveCountries = cache(async () => {
   }));
 });
 
-export const findCountryBySlug = cache(async (slug: string) => {
+/** Program/kategori sayfaları için hafif ülke kaydı (büyük metin/JSON kolonları çekilmez). */
+export const findCountryBySlug = publicQuery("country-by-slug", async (slug: string) => {
+  if (!(await isActiveCountrySlug(slug))) return null;
   return prisma.country.findFirst({
     where: { slug, ...activeCountry },
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      flag: true,
+      heroImage: true,
+      itemImage: true,
+      shortDescription: true,
+    },
   });
 });
 
 /** Ülke detay sayfası: ülkeye özel SSS dahil */
-export const findCountryPageBySlug = cache(async (slug: string) => {
+export const findCountryPageBySlug = publicQuery("country-page-by-slug", async (slug: string) => {
+  if (!(await isActiveCountrySlug(slug))) return null;
   return prisma.country.findFirst({
     where: { slug, ...activeCountry },
     include: {

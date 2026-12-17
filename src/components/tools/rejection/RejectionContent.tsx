@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { RichContent } from "@/components/RichTextContent";
 import { ContactCTA } from "@/components/domain/ContactCTA";
 import {

@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import { normalizeAdminSearchQuery } from "@/lib/admin-list-filters";
 
 export type ImmigrationOfficePublicRecord = {
@@ -62,27 +63,6 @@ export function serializeImmigrationOfficePublic(
   };
 }
 
-function buildPublicWhere(filters: { city?: string; search?: string }): Prisma.ImmigrationOfficeWhereInput {
-  const where: Prisma.ImmigrationOfficeWhereInput = { isActive: true };
-
-  const city = filters.city?.trim();
-  if (city) {
-    where.city = { equals: city, mode: "insensitive" };
-  }
-
-  const search = normalizeAdminSearchQuery(filters.search);
-  if (search) {
-    where.OR = [
-      { institutionName: { contains: search, mode: "insensitive" } },
-      { city: { contains: search, mode: "insensitive" } },
-      { district: { contains: search, mode: "insensitive" } },
-      { address: { contains: search, mode: "insensitive" } },
-    ];
-  }
-
-  return where;
-}
-
 function buildAdminWhere(filters: AdminImmigrationOfficeListFilters): Prisma.ImmigrationOfficeWhereInput {
   const where: Prisma.ImmigrationOfficeWhereInput = {};
   const q = normalizeAdminSearchQuery(filters.q);
@@ -105,29 +85,59 @@ function buildAdminWhere(filters: AdminImmigrationOfficeListFilters): Prisma.Imm
   return where;
 }
 
+/**
+ * Tüm aktif kayıtlar tek sorguyla cache'lenir; şehir/arama filtresi bellekte uygulanır.
+ * (Arama kutusu her yazışta API'ye gittiği için her farklı metin ayrı DB sorgusu üretiyordu.)
+ */
+const findAllActiveImmigrationOfficesPublic = publicQuery(
+  "active-immigration-offices",
+  async (): Promise<ImmigrationOfficePublicRecord[]> => {
+    const offices = await prisma.immigrationOffice.findMany({
+      where: { isActive: true },
+      select: immigrationOfficePublicSelect,
+      orderBy: [{ sortOrder: "asc" }, { institutionName: "asc" }],
+    });
+    return offices.map(serializeImmigrationOfficePublic);
+  },
+);
+
+function includesInsensitive(value: string | null, needle: string): boolean {
+  return value != null && value.toLowerCase().includes(needle);
+}
+
 export async function listActiveImmigrationOfficesPublic(filters: {
   city?: string;
   search?: string;
 }): Promise<ImmigrationOfficePublicRecord[]> {
-  const offices = await prisma.immigrationOffice.findMany({
-    where: buildPublicWhere(filters),
-    select: immigrationOfficePublicSelect,
-    orderBy: [{ sortOrder: "asc" }, { institutionName: "asc" }],
-  });
+  const offices = await findAllActiveImmigrationOfficesPublic();
+  const city = filters.city?.trim().toLowerCase();
+  const search = normalizeAdminSearchQuery(filters.search).toLowerCase();
 
-  return offices.map(serializeImmigrationOfficePublic);
+  return offices.filter((office) => {
+    if (city && office.city.toLowerCase() !== city) return false;
+    if (!search) return true;
+    return (
+      includesInsensitive(office.institutionName, search) ||
+      includesInsensitive(office.city, search) ||
+      includesInsensitive(office.district, search) ||
+      includesInsensitive(office.address, search)
+    );
+  });
 }
 
-export async function listImmigrationOfficeCitiesPublic(): Promise<string[]> {
-  const rows = await prisma.immigrationOffice.findMany({
-    where: { isActive: true },
-    select: { city: true },
-    distinct: ["city"],
-    orderBy: { city: "asc" },
-  });
+export const listImmigrationOfficeCitiesPublic = publicQuery(
+  "immigration-office-cities",
+  async (): Promise<string[]> => {
+    const rows = await prisma.immigrationOffice.findMany({
+      where: { isActive: true },
+      select: { city: true },
+      distinct: ["city"],
+      orderBy: { city: "asc" },
+    });
 
-  return rows.map((row) => row.city);
-}
+    return rows.map((row) => row.city);
+  },
+);
 
 export async function listImmigrationOfficeCitiesForAdmin(): Promise<string[]> {
   const rows = await prisma.immigrationOffice.findMany({

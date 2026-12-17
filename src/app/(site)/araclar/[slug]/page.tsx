@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { notFound } from "next/navigation";
 import { ToolPageHero } from "@/components/domain/ToolPageHero";
 import { DeportCalculator } from "@/components/tools/DeportCalculator";
@@ -10,6 +10,11 @@ import { SeoEntityType } from "@/generated/prisma/client";
 import { getToolPageSeo } from "@/lib/static-page-seo";
 
 type Props = { params: Promise<{ slug: string }> };
+
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;

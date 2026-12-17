@@ -8,6 +8,7 @@ import {
   serializeImmigrationOfficePublic,
 } from "@/lib/repositories/immigration-office.repository";
 import { prisma } from "@/lib/prisma";
+import { revalidatePublicSite } from "@/lib/cache/public-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -70,6 +71,7 @@ export async function POST(request: Request) {
 
   try {
     const office = await prisma.immigrationOffice.create({ data: parsed.data });
+    revalidatePublicSite();
     return NextResponse.json({ item: serializeAdminOffice(office) }, { status: 201 });
   } catch (error) {
     console.error("[api/admin/immigration-offices] create failed:", error);

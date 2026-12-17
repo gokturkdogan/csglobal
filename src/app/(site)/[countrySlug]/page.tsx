@@ -10,6 +10,11 @@ import { SeoEntityType } from "@/generated/prisma/client";
 
 type Props = { params: Promise<{ countrySlug: string }> };
 
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props) {
   const { countrySlug } = await params;
   const country = await findCountryPageBySlug(countrySlug);

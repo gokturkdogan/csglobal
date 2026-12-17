@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { buildBlogPath } from "@/lib/paths";
 import { siteImages } from "@/lib/media";
 import { SiteImage } from "@/components/ui/SiteImage";

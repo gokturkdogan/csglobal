@@ -15,6 +15,7 @@ import {
   type ProgramRepairResult,
 } from "@/lib/eagvs-program-content-sync";
 import { adminErrorMessage } from "@/lib/admin-action-result";
+import { revalidatePublicSite } from "@/lib/cache/public-cache";
 
 async function requireAdmin() {
   const session = await auth();
@@ -190,5 +191,8 @@ export async function repairProgramItemAction(
   }
 
   const result = await repairProgramContentFromEagvs(trimmedProgramId, trimmedUrl);
+  if (result.status !== "error") {
+    revalidatePublicSite();
+  }
   return { ok: result.status !== "error", result };
 }

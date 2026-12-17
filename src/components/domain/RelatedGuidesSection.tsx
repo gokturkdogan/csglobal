@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { ArticleCard } from "@/components/home/ArticleCard";
 import { resolveArticleCardImage } from "@/lib/country-item-image";
 

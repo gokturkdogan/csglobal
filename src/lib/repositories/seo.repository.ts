@@ -1,8 +1,8 @@
-import { cache } from "react";
 import type { SeoEntityType } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 
-export const findSeoMetadata = cache(async (entityType: SeoEntityType, entityId: string) => {
+export const findSeoMetadata = publicQuery("findSeoMetadata", async (entityType: SeoEntityType, entityId: string) => {
   return prisma.seoMetadata.findUnique({
     where: {
       entityType_entityId: { entityType, entityId },

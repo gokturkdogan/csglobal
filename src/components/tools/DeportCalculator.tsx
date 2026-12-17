@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import {
   calculateDeportationBan,
   VIOLATION_BAND_OPTIONS,

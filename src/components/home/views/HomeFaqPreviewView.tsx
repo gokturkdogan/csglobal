@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import dynamic from "next/dynamic";
 import type { HomepageContent } from "@/lib/homepage";
 

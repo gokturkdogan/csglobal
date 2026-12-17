@@ -14,8 +14,10 @@ import { SeoEntityType } from "@/generated/prisma/client";
 const PAGE_SLUG = "yabanci-danismanlik";
 const PAGE_PATH = "/yabanci-danismanlik";
 
-export async function generateMetadata() {
-  const locale = await getForeignConsultancyLocale();
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  const locale = await getForeignConsultancyLocale(params);
   const messages = getForeignConsultancyMessages(locale);
   const page = await findSitePageBySlug(PAGE_SLUG);
 
@@ -38,8 +40,8 @@ export async function generateMetadata() {
   });
 }
 
-export default async function ForeignConsultancyPage() {
-  const locale = await getForeignConsultancyLocale();
+export default async function ForeignConsultancyPage({ params }: Props) {
+  const locale = await getForeignConsultancyLocale(params);
   const messages = getForeignConsultancyMessages(locale);
   const page = await findSitePageBySlug(PAGE_SLUG);
   const settings = await getSiteSettings();

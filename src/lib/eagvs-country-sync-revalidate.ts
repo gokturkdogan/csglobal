@@ -1,9 +1,11 @@
 import { revalidatePath } from "next/cache";
+import { revalidatePublicSite } from "@/lib/cache/public-cache";
 import { buildVisaProgramPath } from "@/lib/paths";
 import { revalidateSitemap } from "@/lib/sitemap-revalidate";
 import type { EagvsCountrySyncResult } from "@/lib/eagvs-country-sync";
 
 export function revalidateAfterEagvsCountrySync(result: EagvsCountrySyncResult): void {
+  revalidatePublicSite();
   revalidatePath(`/${result.countrySlug}`);
   revalidatePath("/admin/countries");
   revalidatePath(`/admin/countries/${result.countryId}`);

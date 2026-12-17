@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import {
   defaultSiteSettings,
   type SiteSettingsMap,
@@ -9,9 +10,14 @@ import {
 export type { SiteSettingsMap };
 export { buildWhatsAppUrl };
 
+/** Hata durumunda cache'e default yazılmaması için sorgu ayrı cache'lenir; fallback dışarıda uygulanır. */
+const findSiteSettingRows = publicQuery("site-settings", async () =>
+  prisma.siteSetting.findMany({ select: { key: true, value: true } }),
+);
+
 export const getSiteSettings = cache(async (): Promise<SiteSettingsMap> => {
   try {
-    const rows = await prisma.siteSetting.findMany();
+    const rows = await findSiteSettingRows();
     const map = { ...defaultSiteSettings };
     for (const row of rows) {
       const key = row.key as keyof SiteSettingsMap;

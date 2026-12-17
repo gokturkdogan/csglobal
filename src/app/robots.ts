@@ -6,7 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/admin/", "/api/", "/asset/"],
+      // /fc-i18n/: Yabancı Danışmanlık dil sürümlerinin dahili rotası (kullanıcı URL'i /yabanci-danismanlik).
+      disallow: ["/admin", "/admin/", "/api/", "/asset/", "/fc-i18n/"],
     },
     sitemap: `${siteUrl}/sitemap.xml`,
   };

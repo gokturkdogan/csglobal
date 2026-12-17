@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { buildBlogListPath, buildBlogPath } from "@/lib/paths";
 import type { BlogTopicCategoryValue } from "@/lib/blog-topic-categories";
 

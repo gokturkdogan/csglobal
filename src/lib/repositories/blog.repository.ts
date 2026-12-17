@@ -1,6 +1,6 @@
-import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import {
   buildAdminStringSearchWhere,
   normalizeAdminSearchQuery,
@@ -22,7 +22,7 @@ const blogCountrySelect = {
   heroImage: true,
 };
 
-export async function findActiveBlogPosts(options?: { skip?: number; take?: number }) {
+export const findActiveBlogPosts = publicQuery("findActiveBlogPosts", async (options?: { skip?: number; take?: number }) => {
   return prisma.blogPost.findMany({
     where: active,
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { updatedAt: "desc" }],
@@ -38,16 +38,16 @@ export async function findActiveBlogPosts(options?: { skip?: number; take?: numb
       topicCategory: true,
     },
   });
-}
+});
 
 export async function countActiveBlogPosts() {
   return prisma.blogPost.count({ where: active });
 }
 
 /** Anasayfa öne çıkan rehberler bölümü (isFeatured + aktif). */
-export async function findFeaturedBlogPostsForHomepage(
-  limit = 9,
-) {
+export const findFeaturedBlogPostsForHomepage = publicQuery("findFeaturedBlogPostsForHomepage", async (
+  limit: number = 9,
+) => {
   return prisma.blogPost.findMany({
     where: { ...active, isFeatured: true },
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { updatedAt: "desc" }],
@@ -62,7 +62,7 @@ export async function findFeaturedBlogPostsForHomepage(
       country: { select: { name: true, slug: true, itemImage: true } },
     },
   });
-}
+});
 
 export async function countFeaturedBlogPostsForHomepage(excludePostId?: string) {
   return prisma.blogPost.count({
@@ -74,7 +74,7 @@ export async function countFeaturedBlogPostsForHomepage(excludePostId?: string) 
   });
 }
 
-export const findBlogPostBySlug = cache(async (slug: string) => {
+export const findBlogPostBySlug = publicQuery("findBlogPostBySlug", async (slug: string) => {
   return prisma.blogPost.findFirst({
     where: { slug, ...active },
     include: {
@@ -151,11 +151,11 @@ export async function findBlogPostsForSitemap() {
 }
 
 /** Aynı ülkeye bağlı diğer aktif bloglar (mevcut yazı hariç). */
-export async function findRelatedBlogPostsByCountry(
+export const findRelatedBlogPostsByCountry = publicQuery("findRelatedBlogPostsByCountry", async (
   countryId: string,
   excludePostId: string,
-  limit = 8,
-) {
+  limit: number = 8,
+) => {
   return prisma.blogPost.findMany({
     where: {
       ...active,
@@ -170,7 +170,7 @@ export async function findRelatedBlogPostsByCountry(
       slug: true,
     },
   });
-}
+});
 
 export type BlogTopicCategoryPanelData = {
   category: BlogTopicCategory;
@@ -179,7 +179,7 @@ export type BlogTopicCategoryPanelData = {
 }[];
 
 /** Ülkeye bağlı olmayan bloglar için sabit kategori paneli verisi. */
-export const loadBlogTopicCategoryPanelData = cache(async (): Promise<BlogTopicCategoryPanelData> => {
+export const loadBlogTopicCategoryPanelData = publicQuery("loadBlogTopicCategoryPanelData", async (): Promise<BlogTopicCategoryPanelData> => {
   const posts = await prisma.blogPost.findMany({
     where: {
       ...active,

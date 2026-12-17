@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import type { HomepageContent } from "@/lib/homepage";
 import { SiteImage } from "@/components/ui/SiteImage";
 import { VIZE_CONSULTANCY_LIST_PATH } from "@/lib/paths";

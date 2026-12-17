@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { resolveArticleCardImage } from "@/lib/country-item-image";
 import { ProgramCard } from "@/components/home/ProgramCard";
 import type { HomepageContent } from "@/lib/homepage";

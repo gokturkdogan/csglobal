@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { useState } from "react";
 import type { HomepageContent } from "@/lib/homepage";
 import { HOMEPAGE_FAQ_MAX } from "@/lib/homepage";

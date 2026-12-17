@@ -1,6 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
-import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import {
   buildAdminStringSearchWhere,
   normalizeAdminSearchQuery,
@@ -15,14 +15,14 @@ const programListInclude = {
 } as const;
 
 /** Path çözümleme için hafif slug kontrolü (tam detay yüklemez). */
-export const findVisaProgramSlugExists = cache(async (countryId: string, slug: string) => {
+export const findVisaProgramSlugExists = publicQuery("findVisaProgramSlugExists", async (countryId: string, slug: string) => {
   return prisma.visaProgram.findFirst({
     where: { countryId, slug, ...active },
     select: { id: true, slug: true },
   });
 });
 
-export const findVisaProgramByCountryAndSlug = cache(async (countryId: string, slug: string) => {
+export const findVisaProgramByCountryAndSlug = publicQuery("findVisaProgramByCountryAndSlug", async (countryId: string, slug: string) => {
   return prisma.visaProgram.findFirst({
     where: { countryId, slug, ...active },
     select: visaProgramPublicDetailSelect,
@@ -39,7 +39,7 @@ export async function findProgramsByCategory(categoryId: string) {
   });
 }
 
-export async function findProgramsByCountryAndCategory(countryId: string, categoryId: string) {
+export const findProgramsByCountryAndCategory = publicQuery("findProgramsByCountryAndCategory", async (countryId: string, categoryId: string) => {
   return prisma.visaProgram.findMany({
     where: {
       countryId,
@@ -55,9 +55,9 @@ export async function findProgramsByCountryAndCategory(countryId: string, catego
       processingTime: true,
     },
   });
-}
+});
 
-export async function findFeaturedPrograms(limit?: number) {
+export const findFeaturedPrograms = publicQuery("findFeaturedPrograms", async (limit?: number) => {
   return prisma.visaProgram.findMany({
     where: { isFeatured: true, ...active },
     orderBy: { sortOrder: "asc" },
@@ -71,7 +71,7 @@ export async function findFeaturedPrograms(limit?: number) {
       country: { select: { name: true, slug: true, itemImage: true, heroImage: true } },
     },
   });
-}
+});
 
 export async function findAllActivePrograms() {
   return prisma.visaProgram.findMany({
@@ -80,7 +80,7 @@ export async function findAllActivePrograms() {
   });
 }
 
-export async function findAllProgramsForListing() {
+export const findAllProgramsForListing = publicQuery("findAllProgramsForListing", async () => {
   return prisma.visaProgram.findMany({
     where: {
       ...active,
@@ -102,7 +102,7 @@ export async function findAllProgramsForListing() {
       category: { select: { name: true, slug: true } },
     },
   });
-}
+});
 
 export async function findLatestPublishedPrograms(limit?: number) {
   return prisma.visaProgram.findMany({
@@ -115,7 +115,7 @@ export async function findLatestPublishedPrograms(limit?: number) {
   });
 }
 
-export async function findPublishedProgramsByCountryId(countryId: string) {
+export const findPublishedProgramsByCountryId = publicQuery("findPublishedProgramsByCountryId", async (countryId: string) => {
   return prisma.visaProgram.findMany({
     where: { isActive: true, countryId },
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
@@ -128,10 +128,10 @@ export async function findPublishedProgramsByCountryId(countryId: string) {
       country: { select: { name: true } },
     },
   });
-}
+});
 
 /** Ülke panelinde kategori altında listelenecek yayınlanmış programlar. */
-export async function findPanelProgramsByCountry(countryId: string) {
+export const findPanelProgramsByCountry = publicQuery("findPanelProgramsByCountry", async (countryId: string) => {
   return prisma.visaProgram.findMany({
     where: {
       countryId,
@@ -154,7 +154,7 @@ export async function findPanelProgramsByCountry(countryId: string) {
       },
     },
   });
-}
+});
 
 export async function findAllPublishedProgramsForSitemap() {
   return prisma.visaProgram.findMany({

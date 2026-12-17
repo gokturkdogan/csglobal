@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import {
   buildAdminStringSearchWhere,
   normalizeAdminSearchQuery,
@@ -53,7 +54,7 @@ export async function countSiteAssetsForAdmin(filters?: AdminSiteAssetListFilter
   return prisma.siteAsset.count({ where: buildSiteAssetAdminWhere(filters) });
 }
 
-export async function findSiteAssetsByCountryId(countryId: string) {
+export const findSiteAssetsByCountryId = publicQuery("findSiteAssetsByCountryId", async (countryId: string) => {
   return prisma.siteAsset.findMany({
     where: { countryId, showInMenu: true },
     orderBy: { fileName: "asc" },
@@ -62,35 +63,18 @@ export async function findSiteAssetsByCountryId(countryId: string) {
       fileName: true,
     },
   });
-}
+});
 
-export async function findSiteAssetForPublicUrl(
+/**
+ * Public döküman metadata'sı (cache'li). Binary içerik (fileData) burada ASLA seçilmez:
+ * dosyalar 10MB'a kadar çıkabiliyor ve her görüntülemede DB'den çekilmesi Neon network
+ * transfer kotasını tüketiyordu. İçerik gerektiğinde findSiteAssetFileData ile ayrıca alınır.
+ */
+export const findSiteAssetForPublicView = publicQuery("findSiteAssetForPublicView", async (
   id: number,
   countrySlug: string,
   fileName: string,
-) {
-  const decodedName = decodeURIComponent(fileName);
-  return prisma.siteAsset.findFirst({
-    where: {
-      id,
-      fileName: decodedName,
-      country: { slug: countrySlug, isActive: true },
-    },
-    select: {
-      fileUrl: true,
-      cloudinaryPublicId: true,
-      mimeType: true,
-      fileName: true,
-      fileData: true,
-    },
-  });
-}
-
-export async function findSiteAssetForPublicView(
-  id: number,
-  countrySlug: string,
-  fileName: string,
-) {
+) => {
   const decodedName = decodeURIComponent(fileName);
   return prisma.siteAsset.findFirst({
     where: {
@@ -105,12 +89,21 @@ export async function findSiteAssetForPublicView(
       cloudinaryPublicId: true,
       mimeType: true,
       byteSize: true,
-      fileData: true,
+      updatedAt: true,
       country: { select: { name: true, slug: true } },
     },
   });
+});
+
+/** DB'de saklanan dosya içeriği — yalnızca /api/asset/[id]/view, CDN'de yoksa çağırır. Cache'lenmez. */
+export async function findSiteAssetFileData(id: number) {
+  const row = await prisma.siteAsset.findUnique({
+    where: { id },
+    select: { fileData: true },
+  });
+  return row?.fileData ?? null;
 }
 
 export async function deleteSiteAssetById(id: number) {
-  return prisma.siteAsset.delete({ where: { id } });
+  return prisma.siteAsset.delete({ where: { id }, select: { id: true } });
 }

@@ -1,6 +1,6 @@
-import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import type { ForeignConsultancyCategory } from "@/generated/prisma/client";
 import {
   buildAdminStringSearchWhere,
@@ -28,7 +28,7 @@ export async function findForeignConsultancyContentById(id: string) {
   return prisma.foreignConsultancyContent.findUnique({ where: { id } });
 }
 
-export const findForeignConsultancyContentBySlug = cache(
+export const findForeignConsultancyContentBySlug = publicQuery("findForeignConsultancyContentBySlug", 
   async (categorySlug: string, slug: string) => {
     const category = foreignConsultancySlugToCategory(categorySlug);
     if (!category) return null;
@@ -94,9 +94,9 @@ export async function countForeignConsultancyContentsForAdmin(
   });
 }
 
-export async function findActiveForeignConsultancyContentsByCategorySlug(
+export const findActiveForeignConsultancyContentsByCategorySlug = publicQuery("findActiveForeignConsultancyContentsByCategorySlug", async (
   categorySlug: string,
-) {
+) => {
   const category = foreignConsultancySlugToCategory(categorySlug);
   if (!category) return [];
 
@@ -108,7 +108,7 @@ export async function findActiveForeignConsultancyContentsByCategorySlug(
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: listSelect,
   });
-}
+});
 
 export async function findForeignConsultancyContentsForSitemap() {
   return prisma.foreignConsultancyContent.findMany({
@@ -122,7 +122,7 @@ export async function findForeignConsultancyContentsForSitemap() {
   });
 }
 
-export const findForeignConsultancyCategoryPageByCategorySlug = cache(
+export const findForeignConsultancyCategoryPageByCategorySlug = publicQuery("findForeignConsultancyCategoryPageByCategorySlug", 
   async (categorySlug: string) => {
     const category = foreignConsultancySlugToCategory(categorySlug);
     if (!category) return null;

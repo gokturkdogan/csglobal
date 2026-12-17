@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { CountryGrid } from "@/components/domain/CountryCard";
 import type { HomepageContent, HomePopularCountry } from "@/lib/homepage";
 import { resolvePopularCountries } from "@/lib/homepage";

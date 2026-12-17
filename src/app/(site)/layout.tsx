@@ -5,7 +5,13 @@ import { FloatingPhone, FloatingWhatsApp } from "@/components/domain/ContactCTA"
 import { getSiteSettings } from "@/lib/settings";
 import { resolveFixedAbout } from "@/lib/fixed-about";
 
-export const revalidate = 60;
+/**
+ * ISR güvenlik ağı: sayfalar en geç günde bir yeniden üretilir.
+ * Asıl tazeleme admin kayıtlarında revalidatePublicSite() ile anında yapılır
+ * (bkz. src/lib/cache/public-cache.ts). Eskiden 60 sn idi; botlar/ziyaretçiler her dakika
+ * sayfaları yeniden ürettirip Neon network transfer kotasını tüketiyordu.
+ */
+export const revalidate = 86400;
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const settings = await getSiteSettings();

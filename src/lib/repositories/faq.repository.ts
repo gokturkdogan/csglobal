@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 
-export async function findHomepageFaqs(limit = 6) {
+export const findHomepageFaqs = publicQuery("findHomepageFaqs", async (limit: number = 6) => {
   return prisma.faq.findMany({
     where: {
       isActive: true,
@@ -12,4 +13,4 @@ export async function findHomepageFaqs(limit = 6) {
     take: limit,
     select: { id: true, question: true, answer: true },
   });
-}
+});

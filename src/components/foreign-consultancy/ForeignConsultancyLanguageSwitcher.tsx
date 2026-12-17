@@ -1,20 +1,33 @@
 "use client";
 
-import { useTransition } from "react";
-import { setForeignConsultancyLocale } from "@/lib/i18n/foreign-consultancy/actions";
+import { useState } from "react";
+import { FOREIGN_CONSULTANCY_BASE_PATH } from "@/lib/foreign-consultancy";
 import { getForeignConsultancyMessages } from "@/lib/i18n/foreign-consultancy";
 import {
   FOREIGN_CONSULTANCY_LOCALES,
+  FOREIGN_CONSULTANCY_LOCALE_COOKIE,
   FOREIGN_CONSULTANCY_LOCALE_LABELS,
   type ForeignConsultancyLocale,
 } from "@/lib/i18n/foreign-consultancy/locales";
+
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+/**
+ * Dil tercihi tarayıcıda cookie olarak yazılır ve sayfa yeniden yüklenir.
+ * next.config.ts rewrite kuralı cookie'ye göre ilgili dilin statik (CDN cache'li) sürümünü sunar.
+ * Sunucuya istek atılmaz ve sayfa cache'i geçersiz kılınmaz.
+ */
+function applyLocale(locale: ForeignConsultancyLocale) {
+  document.cookie = `${FOREIGN_CONSULTANCY_LOCALE_COOKIE}=${locale}; path=${FOREIGN_CONSULTANCY_BASE_PATH}; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
+  window.location.reload();
+}
 
 type Props = {
   locale: ForeignConsultancyLocale;
 };
 
 export function ForeignConsultancyLanguageSwitcher({ locale }: Props) {
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
   const messages = getForeignConsultancyMessages(locale);
 
   return (
@@ -36,7 +49,8 @@ export function ForeignConsultancyLanguageSwitcher({ locale }: Props) {
               aria-current={isActive ? "true" : undefined}
               onClick={() => {
                 if (item === locale) return;
-                startTransition(() => setForeignConsultancyLocale(item));
+                setIsPending(true);
+                applyLocale(item);
               }}
               className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
                 isActive

@@ -26,6 +26,11 @@ import { getBlogTopicCategoryLabel, type BlogTopicCategoryValue } from "@/lib/bl
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const post = await findBlogPostBySlug(slug);

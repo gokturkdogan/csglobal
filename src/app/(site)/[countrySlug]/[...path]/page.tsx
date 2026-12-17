@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { notFound } from "next/navigation";
 import {
   buildCountryCategoryDescription,
@@ -40,6 +40,11 @@ import {
 import { SeoEntityType } from "@/generated/prisma/client";
 
 type Props = { params: Promise<{ countrySlug: string; path: string[] }> };
+
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props) {
   const { countrySlug, path } = await params;

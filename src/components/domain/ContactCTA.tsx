@@ -1,6 +1,6 @@
 import type { SiteSettingsMap } from "@/lib/site-settings.shared";
 import { buildWhatsAppUrl } from "@/lib/site-settings.shared";
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { WhatsAppIcon, whatsappButtonClass } from "@/components/ui/WhatsAppIcon";
 
 export function ContactCTA({

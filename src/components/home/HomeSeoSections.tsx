@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import type { HomepageContent } from "@/lib/homepage";
 import { SiteImage } from "@/components/ui/SiteImage";
 import { HomeEditableField, HomeEditableSeoBlockImage } from "@/components/admin/homepage/HomeEditableField";

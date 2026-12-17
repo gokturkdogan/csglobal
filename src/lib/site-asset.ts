@@ -49,15 +49,23 @@ export function buildSiteAssetPublicUrl(
 }
 
 /** Önizleme iframe / embed için kendi domain üzerinden dosya akışı. */
+/**
+ * `version` (ör. updatedAt zaman damgası) URL'e eklenir: dosya yeniden yüklendiğinde URL değişir,
+ * böylece CDN eski içeriği sunmaz ve sürümlü URL uzun süre güvenle cache'lenebilir.
+ */
 export function buildSiteAssetViewApiUrl(
   id: number,
   countrySlug: string,
   fileName: string,
+  version?: string | number,
 ): string {
   const params = new URLSearchParams({
     countrySlug,
     fileName,
   });
+  if (version !== undefined && version !== "") {
+    params.set("v", String(version));
+  }
   return `/api/asset/${id}/view?${params.toString()}`;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import type { HomepageContent } from "@/lib/homepage";
 import { HomeEditableField } from "@/components/admin/homepage/HomeEditableField";
 import { useHomepageEdit } from "@/components/admin/homepage/HomepageEditContext";

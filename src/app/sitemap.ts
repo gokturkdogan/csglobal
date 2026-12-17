@@ -22,7 +22,8 @@ import {
 import { findForeignConsultancyContentsForSitemap } from "@/lib/repositories/foreign-consultancy.repository";
 import { foreignConsultancyCategoryToSlug } from "@/lib/foreign-consultancy-categories";
 
-export const dynamic = "force-dynamic";
+/** Her istekte 6 sorgu yerine günde bir üretilir; admin kayıtları ayrıca anında geçersiz kılar. */
+export const revalidate = 86400;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl;

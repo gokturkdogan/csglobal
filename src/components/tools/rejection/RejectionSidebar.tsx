@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { usePathname, useRouter } from "next/navigation";
 import { RejectionReasonIcon } from "@/components/tools/rejection/RejectionIcons";
 import { getSeverityConfig } from "@/components/tools/rejection/RejectionSeverityBadge";

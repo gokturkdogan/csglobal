@@ -1,6 +1,6 @@
-import { cache } from "react";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import {
   buildAdminStringSearchWhere,
   normalizeAdminSearchQuery,
@@ -10,7 +10,7 @@ import {
   consulatePublicListSelect,
 } from "@/lib/repositories/public-selects";
 
-export async function findActiveConsulatesByCountrySlug(countrySlug: string) {
+export const findActiveConsulatesByCountrySlug = publicQuery("findActiveConsulatesByCountrySlug", async (countrySlug: string) => {
   return prisma.consulate.findMany({
     where: {
       isActive: true,
@@ -19,9 +19,9 @@ export async function findActiveConsulatesByCountrySlug(countrySlug: string) {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: consulatePublicListSelect,
   });
-}
+});
 
-export const findConsulateByCountryAndSlug = cache(async (
+export const findConsulateByCountryAndSlug = publicQuery("findConsulateByCountryAndSlug", async (
   countrySlug: string,
   consulateSlug: string,
 ) => {

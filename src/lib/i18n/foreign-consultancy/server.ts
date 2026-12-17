@@ -1,18 +1,26 @@
-import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import {
-  FOREIGN_CONSULTANCY_DEFAULT_LOCALE,
-  FOREIGN_CONSULTANCY_LOCALE_COOKIE,
+  FOREIGN_CONSULTANCY_LOCALES,
   isForeignConsultancyLocale,
   type ForeignConsultancyLocale,
 } from "@/lib/i18n/foreign-consultancy/locales";
 
-export async function getForeignConsultancyLocale(): Promise<ForeignConsultancyLocale> {
-  const cookieStore = await cookies();
-  const value = cookieStore.get(FOREIGN_CONSULTANCY_LOCALE_COOKIE)?.value;
+/**
+ * Dil, cookie yerine route parametresinden okunur.
+ *
+ * Kullanıcının gördüğü URL değişmez (/yabanci-danismanlik/...). next.config.ts içindeki
+ * rewrite, `fc_locale` cookie'sine göre isteği dahili `/fc-i18n/{locale}/...` rotasına yönlendirir.
+ * Böylece her dil sürümü statik/ISR olarak CDN'de cache'lenir; eskiden cookies() okunduğu için
+ * bu sayfalar her istekte sunucuda render ediliyordu (Vercel function + DB maliyeti).
+ */
+export async function getForeignConsultancyLocale(
+  params: Promise<{ locale: string }>,
+): Promise<ForeignConsultancyLocale> {
+  const { locale } = await params;
+  if (!isForeignConsultancyLocale(locale)) notFound();
+  return locale;
+}
 
-  if (value && isForeignConsultancyLocale(value)) {
-    return value;
-  }
-
-  return FOREIGN_CONSULTANCY_DEFAULT_LOCALE;
+export function generateForeignConsultancyLocaleParams() {
+  return FOREIGN_CONSULTANCY_LOCALES.map((locale) => ({ locale }));
 }

@@ -45,11 +45,16 @@ import {
 } from "@/lib/foreign-consultancy-categories";
 import { SeoEntityType } from "@/generated/prisma/client";
 
-type Props = { params: Promise<{ categorySlug: string; slug: string }> };
+type Props = { params: Promise<{ locale: string; categorySlug: string; slug: string }> };
+
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props) {
   const { categorySlug, slug } = await params;
-  const locale = await getForeignConsultancyLocale();
+  const locale = await getForeignConsultancyLocale(params);
   const content = await findForeignConsultancyContentBySlug(categorySlug, slug);
   if (!content) return {};
 
@@ -75,7 +80,7 @@ export default async function ForeignConsultancyContentPage({ params }: Props) {
   const content = await findForeignConsultancyContentBySlug(categorySlug, slug);
   if (!content) notFound();
 
-  const locale = await getForeignConsultancyLocale();
+  const locale = await getForeignConsultancyLocale(params);
   const messages = getForeignConsultancyMessages(locale);
   const categoryMessages = getForeignConsultancyCategoryMessages(messages, categorySlug);
   const localized = resolveForeignConsultancyLocalizedRecord(content, locale);

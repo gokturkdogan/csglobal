@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { publicQuery } from "@/lib/cache/public-cache";
 import { visaProgramCountryPanelSelect } from "@/lib/repositories/public-selects";
 
 const active = { isActive: true };
@@ -10,18 +11,18 @@ export async function findAllCategories() {
   });
 }
 
-export async function findCategoryBySlug(slug: string) {
+export const findCategoryBySlug = publicQuery("findCategoryBySlug", async (slug: string) => {
   return prisma.category.findFirst({
     where: { slug, ...active },
   });
-}
+});
 
 export async function findCategoryById(id: string) {
   return prisma.category.findUnique({ where: { id } });
 }
 
 /** Global kategoriler + belirli ülkeye bağlı vize programları */
-export async function findCategoriesWithCountryPrograms(countryId: string) {
+export const findCategoriesWithCountryPrograms = publicQuery("findCategoriesWithCountryPrograms", async (countryId: string) => {
   return prisma.category.findMany({
     where: {
       isActive: true,
@@ -53,7 +54,7 @@ export async function findCategoriesWithCountryPrograms(countryId: string) {
       },
     },
   });
-}
+});
 
 export async function findAllActiveCategories() {
   return prisma.category.findMany({

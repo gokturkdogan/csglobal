@@ -1,13 +1,23 @@
 import { ForeignConsultancyLanguageSwitcher } from "@/components/foreign-consultancy/ForeignConsultancyLanguageSwitcher";
-import { getForeignConsultancyLocale } from "@/lib/i18n/foreign-consultancy/server";
+import {
+  generateForeignConsultancyLocaleParams,
+  getForeignConsultancyLocale,
+} from "@/lib/i18n/foreign-consultancy/server";
 import { isRtlForeignConsultancyLocale } from "@/lib/i18n/foreign-consultancy/locales";
+
+/** Her dil için ayrı statik sürüm; URL eşlemesi next.config.ts rewrite kurallarında. */
+export function generateStaticParams() {
+  return generateForeignConsultancyLocaleParams();
+}
 
 export default async function ForeignConsultancyLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
-  const locale = await getForeignConsultancyLocale();
+  const locale = await getForeignConsultancyLocale(params);
   const isRtl = isRtlForeignConsultancyLocale(locale);
 
   return (

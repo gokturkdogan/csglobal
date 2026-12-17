@@ -19,6 +19,11 @@ type Props = {
   params: Promise<{ countrySlug: string; consulateSlug: string }>;
 };
 
+/** Boş liste: sayfalar ilk ziyarette üretilir ve ISR ile CDN'de cache'lenir (aksi halde her istekte render edilir). */
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: Props) {
   const { countrySlug, consulateSlug } = await params;
   const consulate = await findConsulateByCountryAndSlug(

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import { siteImages } from "@/lib/media";
 import { buildServicePath } from "@/lib/paths";
 import { SiteImage } from "@/components/ui/SiteImage";

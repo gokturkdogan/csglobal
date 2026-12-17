@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import type { HomepageContent, HomeCountryOption } from "@/lib/homepage";
 import { resolveHeroQuickLinks } from "@/lib/homepage";
 import { FlagImage } from "@/components/ui/FlagImage";

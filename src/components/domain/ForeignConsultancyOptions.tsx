@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/ui/IntentLink";
 import {
   getLocalizedForeignConsultancyOptions,
 } from "@/lib/i18n/foreign-consultancy";
