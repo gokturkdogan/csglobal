@@ -5,20 +5,52 @@ import { Prisma } from "@/generated/prisma/client";
 /**
  * Public site verisi için ortak cache katmanı.
  *
- * Neon ücretsiz planında asıl darboğaz "network transfer" (DB → uygulama veri çıkışı).
- * Public sorgular Next Data Cache'te tutulur; DB'ye yalnızca:
- *   - admin bir kayıt değiştirdiğinde (revalidatePublicSite), veya
- *   - PUBLIC_DATA_REVALIDATE_SECONDS dolduğunda (güvenlik ağı)
- * gidilir.
+ * Neon ücretsiz planında iki kota var: compute süresi (CU-saat) ve network transfer.
+ * Compute, 5 dk boyunca hiç sorgu gelmezse uyur; dağınık tek tük sorgular onu gün boyu uyanık tutar.
+ * Bu yüzden public sorgular Next Data Cache'te SÜRESİZ tutulur ve DB'ye yalnızca:
+ *   - admin bir kayıt değiştirdiğinde (revalidatePublicSite, yalnızca ilgili kapsamlar), veya
+ *   - admin "Site önbelleğini yenile" dediğinde (tüm kapsamlar)
+ * gidilir. Zaman bazlı yenileme yok: botlar gün boyu sayfa gezdikçe süresi dolan kayıtlar
+ * DB'yi tek tek uyandırıyordu.
+ *
+ * DB'yi admin paneli dışından değiştiren işlemler (prisma/ scriptleri, elle SQL) sonrasında
+ * admin > Site Ayarları > "Site önbelleğini yenile" kullanılmalıdır.
  *
  * Not: unstable_cache yalnızca Next runtime içinde çalışır; tsx ile çalışan
  * prisma/ scriptlerinden bu modülü kullanan repository fonksiyonlarını çağırmayın.
  */
 
+/** Tüm public sorgularda bulunan ortak etiket: tüm siteyi tek seferde geçersiz kılmak için. */
 export const PUBLIC_CONTENT_TAG = "public-content";
 
-/** Veri cache'i için zaman bazlı güvenlik ağı (1 gün). Asıl tazeleme admin kayıtlarında yapılır. */
-const PUBLIC_DATA_REVALIDATE_SECONDS = 86400;
+/**
+ * Tablo bazlı cache kapsamları. Her public sorgu, OKUDUĞU tabloların kapsamlarını taşır;
+ * admin işlemleri de YAZDIĞI tabloların kapsamlarını geçersiz kılar.
+ * Next bu etiketleri sayfanın ISR kaydına da işler: bir blog kaydı yalnızca blog verisini kullanan
+ * sayfaları yeniler, ülke/program sayfalarına dokunmaz.
+ */
+export const PUBLIC_CACHE_SCOPES = {
+  settings: "public:settings",
+  sitePages: "public:site-pages",
+  countries: "public:countries",
+  categories: "public:categories",
+  visaPrograms: "public:visa-programs",
+  consulates: "public:consulates",
+  faqs: "public:faqs",
+  blogs: "public:blogs",
+  foreignConsultancy: "public:foreign-consultancy",
+  immigrationOffices: "public:immigration-offices",
+  siteAssets: "public:site-assets",
+  seo: "public:seo",
+} as const;
+
+export type PublicCacheScope = keyof typeof PUBLIC_CACHE_SCOPES;
+
+/**
+ * Cache anahtarı sürümü. Etiket/süre modeli değiştiğinde artırılır; eski kayıtlar
+ * (eski etiketlerle yazılmış olanlar) okunmaz, yeni etiketlerle yeniden oluşturulur.
+ */
+const PUBLIC_QUERY_CACHE_VERSION = "v2";
 
 const DATE_MARKER = "__$date";
 const DECIMAL_MARKER = "__$decimal";
@@ -54,28 +86,46 @@ function decode<T>(serialized: string | undefined): T {
  * Argümanlar JSON-serileştirilebilir olmalı (cache anahtarı `JSON.stringify(args)` ile üretilir).
  * Binary (Bytes) alan döndüren sorguları sarmalamayın.
  *
+ * `scopes`: sorgunun okuduğu TÜM tablolar (include/select ile çekilen ilişkiler dahil).
+ * Eksik kapsam = o tablo değiştiğinde bu sorgu ve onu kullanan sayfalar eski kalır.
+ *
  * `force-dynamic` sayfalarda (admin paneli) Next bu cache'i otomatik atlar, admin her zaman taze veri görür.
  */
 export function publicQuery<A extends unknown[], R>(
   name: string,
+  scopes: readonly PublicCacheScope[],
   query: (...args: A) => Promise<R>,
 ): (...args: A) => Promise<R> {
   const cached = unstable_cache(
     async (...args: A) => encode(await query(...args)),
-    ["public-query", name],
-    { tags: [PUBLIC_CONTENT_TAG], revalidate: PUBLIC_DATA_REVALIDATE_SECONDS },
+    ["public-query", PUBLIC_QUERY_CACHE_VERSION, name],
+    {
+      tags: [PUBLIC_CONTENT_TAG, ...scopes.map((scope) => PUBLIC_CACHE_SCOPES[scope])],
+      revalidate: false,
+    },
   );
   return cache(async (...args: A) => decode<R>(await cached(...args)));
 }
 
 /**
- * Admin tarafında herhangi bir içerik değiştiğinde çağrılır: tüm public veri cache'ini
- * ve tüm sayfaları (ISR) geçersiz kılar. Yenileme lazy'dir — sayfa bir sonraki ziyarette üretilir,
- * dolayısıyla toplu bir DB yükü oluşturmaz.
+ * Admin tarafında içerik değiştiğinde çağrılır. Yenileme lazy'dir: sayfa bir sonraki ziyarette
+ * üretilir, dolayısıyla toplu bir DB yükü oluşturmaz.
+ *
+ * - Kapsam verilirse (önerilen): yalnızca o tabloları okuyan cache kayıtları ve sayfalar geçersiz olur.
+ *   İşlemin YAZDIĞI tüm tabloları verin (ör. blog + SEO metadata → "blogs", "seo").
+ * - Kapsam verilmezse: tüm public veri cache'i ve tüm sayfalar (ISR) geçersiz olur.
+ *   Yalnızca elle önbellek yenileme ve neyi değiştirdiği bilinmeyen toplu işlemler için.
  *
  * Server Action ve Route Handler içinde çağrılabilir.
  */
-export function revalidatePublicSite() {
-  revalidateTag(PUBLIC_CONTENT_TAG, { expire: 0 });
-  revalidatePath("/", "layout");
+export function revalidatePublicSite(...scopes: PublicCacheScope[]) {
+  if (scopes.length === 0) {
+    revalidateTag(PUBLIC_CONTENT_TAG, { expire: 0 });
+    revalidatePath("/", "layout");
+    return;
+  }
+
+  for (const scope of new Set(scopes)) {
+    revalidateTag(PUBLIC_CACHE_SCOPES[scope], { expire: 0 });
+  }
 }

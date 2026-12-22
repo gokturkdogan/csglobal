@@ -17,7 +17,7 @@ function flagCdnWidth(displayWidth: number): number {
   return FLAGCDN_WIDTHS.find((w) => w >= target) ?? 160;
 }
 
-/** Bayrak ikonları; flagcdn next/image üzerinden birinci parti proxy ile yüklenir. */
+/** Bayrak ikonları; flagcdn zaten doğru genişlikte küçük PNG verdiği için doğrudan yüklenir (Vercel görsel kotası kullanılmaz). */
 export function FlagImage({
   flag,
   displayWidth,
@@ -40,6 +40,7 @@ export function FlagImage({
         width={cdnWidth}
         height={intrinsicHeight}
         sizes={`${displayWidth}px`}
+        unoptimized
         className="h-auto w-full"
       />
     </span>

@@ -71,7 +71,7 @@ export async function POST(request: Request) {
 
   try {
     const office = await prisma.immigrationOffice.create({ data: parsed.data });
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     return NextResponse.json({ item: serializeAdminOffice(office) }, { status: 201 });
   } catch (error) {
     console.error("[api/admin/immigration-offices] create failed:", error);

@@ -8,7 +8,7 @@ const activeCountry = { isActive: true };
  * `[countrySlug]` rotası bilinmeyen tüm üst seviye URL'leri yakaladığı için (bot taramaları,
  * /wp-login.php vb.) slug önce bu listeden kontrol edilir; geçersizse DB'ye hiç gidilmez.
  */
-const findActiveCountrySlugs = publicQuery("active-country-slugs", async () => {
+const findActiveCountrySlugs = publicQuery("active-country-slugs", ["countries"], async () => {
   const rows = await prisma.country.findMany({
     where: activeCountry,
     select: { slug: true },
@@ -21,7 +21,7 @@ export async function isActiveCountrySlug(slug: string): Promise<boolean> {
   return slugs.includes(slug);
 }
 
-export const findActiveCountries = publicQuery("active-countries", async () => {
+export const findActiveCountries = publicQuery("active-countries", ["countries", "visaPrograms"], async () => {
   const countries = await prisma.country.findMany({
     where: activeCountry,
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
@@ -56,7 +56,7 @@ export const findActiveCountries = publicQuery("active-countries", async () => {
 });
 
 /** Program/kategori sayfaları için hafif ülke kaydı (büyük metin/JSON kolonları çekilmez). */
-export const findCountryBySlug = publicQuery("country-by-slug", async (slug: string) => {
+export const findCountryBySlug = publicQuery("country-by-slug", ["countries"], async (slug: string) => {
   if (!(await isActiveCountrySlug(slug))) return null;
   return prisma.country.findFirst({
     where: { slug, ...activeCountry },
@@ -73,7 +73,7 @@ export const findCountryBySlug = publicQuery("country-by-slug", async (slug: str
 });
 
 /** Ülke detay sayfası: ülkeye özel SSS dahil */
-export const findCountryPageBySlug = publicQuery("country-page-by-slug", async (slug: string) => {
+export const findCountryPageBySlug = publicQuery("country-page-by-slug", ["countries", "faqs"], async (slug: string) => {
   if (!(await isActiveCountrySlug(slug))) return null;
   return prisma.country.findFirst({
     where: { slug, ...activeCountry },

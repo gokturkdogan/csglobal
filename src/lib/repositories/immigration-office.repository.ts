@@ -2,6 +2,10 @@ import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { publicQuery } from "@/lib/cache/public-cache";
 import { normalizeAdminSearchQuery } from "@/lib/admin-list-filters";
+import {
+  filterImmigrationOffices,
+  type ImmigrationOfficeFilter,
+} from "@/lib/immigration-office-filter";
 
 export type ImmigrationOfficePublicRecord = {
   id: string;
@@ -87,10 +91,12 @@ function buildAdminWhere(filters: AdminImmigrationOfficeListFilters): Prisma.Imm
 
 /**
  * Tüm aktif kayıtlar tek sorguyla cache'lenir; şehir/arama filtresi bellekte uygulanır.
- * (Arama kutusu her yazışta API'ye gittiği için her farklı metin ayrı DB sorgusu üretiyordu.)
+ * Göç İdaresi Bul sayfası listeyi bununla sunucuda alır ve tarayıcıda filtreler
+ * (her filtre değişikliğinde API'ye istek atılmaz).
  */
-const findAllActiveImmigrationOfficesPublic = publicQuery(
+export const findAllActiveImmigrationOfficesPublic = publicQuery(
   "active-immigration-offices",
+  ["immigrationOffices"],
   async (): Promise<ImmigrationOfficePublicRecord[]> => {
     const offices = await prisma.immigrationOffice.findMany({
       where: { isActive: true },
@@ -101,32 +107,16 @@ const findAllActiveImmigrationOfficesPublic = publicQuery(
   },
 );
 
-function includesInsensitive(value: string | null, needle: string): boolean {
-  return value != null && value.toLowerCase().includes(needle);
-}
-
-export async function listActiveImmigrationOfficesPublic(filters: {
-  city?: string;
-  search?: string;
-}): Promise<ImmigrationOfficePublicRecord[]> {
+export async function listActiveImmigrationOfficesPublic(
+  filters: ImmigrationOfficeFilter,
+): Promise<ImmigrationOfficePublicRecord[]> {
   const offices = await findAllActiveImmigrationOfficesPublic();
-  const city = filters.city?.trim().toLowerCase();
-  const search = normalizeAdminSearchQuery(filters.search).toLowerCase();
-
-  return offices.filter((office) => {
-    if (city && office.city.toLowerCase() !== city) return false;
-    if (!search) return true;
-    return (
-      includesInsensitive(office.institutionName, search) ||
-      includesInsensitive(office.city, search) ||
-      includesInsensitive(office.district, search) ||
-      includesInsensitive(office.address, search)
-    );
-  });
+  return filterImmigrationOffices(offices, filters);
 }
 
 export const listImmigrationOfficeCitiesPublic = publicQuery(
   "immigration-office-cities",
+  ["immigrationOffices"],
   async (): Promise<string[]> => {
     const rows = await prisma.immigrationOffice.findMany({
       where: { isActive: true },

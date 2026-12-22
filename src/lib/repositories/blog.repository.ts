@@ -22,7 +22,7 @@ const blogCountrySelect = {
   heroImage: true,
 };
 
-export const findActiveBlogPosts = publicQuery("findActiveBlogPosts", async (options?: { skip?: number; take?: number }) => {
+export const findActiveBlogPosts = publicQuery("findActiveBlogPosts", ["blogs", "countries"], async (options?: { skip?: number; take?: number }) => {
   return prisma.blogPost.findMany({
     where: active,
     orderBy: [{ sortOrder: "asc" }, { publishedAt: "desc" }, { updatedAt: "desc" }],
@@ -45,7 +45,7 @@ export async function countActiveBlogPosts() {
 }
 
 /** Anasayfa öne çıkan rehberler bölümü (isFeatured + aktif). */
-export const findFeaturedBlogPostsForHomepage = publicQuery("findFeaturedBlogPostsForHomepage", async (
+export const findFeaturedBlogPostsForHomepage = publicQuery("findFeaturedBlogPostsForHomepage", ["blogs", "countries"], async (
   limit: number = 9,
 ) => {
   return prisma.blogPost.findMany({
@@ -74,7 +74,7 @@ export async function countFeaturedBlogPostsForHomepage(excludePostId?: string) 
   });
 }
 
-export const findBlogPostBySlug = publicQuery("findBlogPostBySlug", async (slug: string) => {
+export const findBlogPostBySlug = publicQuery("findBlogPostBySlug", ["blogs", "countries"], async (slug: string) => {
   return prisma.blogPost.findFirst({
     where: { slug, ...active },
     include: {
@@ -151,7 +151,7 @@ export async function findBlogPostsForSitemap() {
 }
 
 /** Aynı ülkeye bağlı diğer aktif bloglar (mevcut yazı hariç). */
-export const findRelatedBlogPostsByCountry = publicQuery("findRelatedBlogPostsByCountry", async (
+export const findRelatedBlogPostsByCountry = publicQuery("findRelatedBlogPostsByCountry", ["blogs"], async (
   countryId: string,
   excludePostId: string,
   limit: number = 8,
@@ -179,7 +179,7 @@ export type BlogTopicCategoryPanelData = {
 }[];
 
 /** Ülkeye bağlı olmayan bloglar için sabit kategori paneli verisi. */
-export const loadBlogTopicCategoryPanelData = publicQuery("loadBlogTopicCategoryPanelData", async (): Promise<BlogTopicCategoryPanelData> => {
+export const loadBlogTopicCategoryPanelData = publicQuery("loadBlogTopicCategoryPanelData", ["blogs"], async (): Promise<BlogTopicCategoryPanelData> => {
   const posts = await prisma.blogPost.findMany({
     where: {
       ...active,

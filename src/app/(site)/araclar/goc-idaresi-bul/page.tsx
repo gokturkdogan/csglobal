@@ -4,7 +4,10 @@ import {
   IMMIGRATION_OFFICE_TOOL_PATH,
   immigrationOfficeToolMeta,
 } from "@/lib/immigration-office";
-import { listImmigrationOfficeCitiesPublic } from "@/lib/repositories/immigration-office.repository";
+import {
+  findAllActiveImmigrationOfficesPublic,
+  listImmigrationOfficeCitiesPublic,
+} from "@/lib/repositories/immigration-office.repository";
 import { buildEntityMetadata, buildBreadcrumbJsonLd, siteUrl } from "@/lib/services/seo.service";
 import { TOOLS_LIST_PATH } from "@/lib/tools";
 import { SeoEntityType } from "@/generated/prisma/client";
@@ -21,7 +24,10 @@ export async function generateMetadata() {
 }
 
 export default async function ImmigrationOfficeFinderPage() {
-  const cities = await listImmigrationOfficeCitiesPublic();
+  const [cities, offices] = await Promise.all([
+    listImmigrationOfficeCitiesPublic(),
+    findAllActiveImmigrationOfficesPublic(),
+  ]);
 
   const breadcrumbLd = buildBreadcrumbJsonLd([
     { name: "Ana Sayfa", url: siteUrl },
@@ -63,7 +69,7 @@ export default async function ImmigrationOfficeFinderPage() {
 
       <section className="border-b border-slate-200/60 bg-slate-50/40">
         <div className="site-container py-8 md:py-12">
-          <ImmigrationOfficeFinder cities={cities} />
+          <ImmigrationOfficeFinder cities={cities} offices={offices} />
         </div>
       </section>
 

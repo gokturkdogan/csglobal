@@ -65,7 +65,7 @@ export async function PATCH(request: Request, context: RouteContext) {
         where: { id },
         data: { isActive: !existing.isActive },
       });
-      revalidatePublicSite();
+      revalidatePublicSite("immigrationOffices");
       return NextResponse.json({ item: serializeAdminOffice(office) });
     } catch (error) {
       console.error("[api/admin/immigration-offices/:id] toggle failed:", error);
@@ -83,7 +83,7 @@ export async function PATCH(request: Request, context: RouteContext) {
       where: { id },
       data: parsed.data,
     });
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     return NextResponse.json({ item: serializeAdminOffice(office) });
   } catch (error) {
     console.error("[api/admin/immigration-offices/:id] update failed:", error);
@@ -99,7 +99,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
   try {
     await prisma.immigrationOffice.delete({ where: { id } });
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[api/admin/immigration-offices/:id] delete failed:", error);

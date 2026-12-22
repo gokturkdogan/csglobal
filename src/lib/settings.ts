@@ -11,7 +11,7 @@ export type { SiteSettingsMap };
 export { buildWhatsAppUrl };
 
 /** Hata durumunda cache'e default yazılmaması için sorgu ayrı cache'lenir; fallback dışarıda uygulanır. */
-const findSiteSettingRows = publicQuery("site-settings", async () =>
+const findSiteSettingRows = publicQuery("site-settings", ["settings"], async () =>
   prisma.siteSetting.findMany({ select: { key: true, value: true } }),
 );
 

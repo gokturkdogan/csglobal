@@ -8,6 +8,12 @@ import {
   resolveForeignConsultancyCategoryFilter,
 } from "@/lib/admin-list-filters";
 import { foreignConsultancySlugToCategory } from "@/lib/foreign-consultancy-categories";
+import {
+  parseForeignConsultancyTranslationsJson,
+  serializeForeignConsultancyTranslations,
+  type ForeignConsultancyTranslatableFields,
+  type ForeignConsultancyTranslations,
+} from "@/lib/i18n/foreign-consultancy/translations";
 
 const active = { isActive: true };
 
@@ -28,7 +34,7 @@ export async function findForeignConsultancyContentById(id: string) {
   return prisma.foreignConsultancyContent.findUnique({ where: { id } });
 }
 
-export const findForeignConsultancyContentBySlug = publicQuery("findForeignConsultancyContentBySlug", 
+export const findForeignConsultancyContentBySlug = publicQuery("findForeignConsultancyContentBySlug", ["foreignConsultancy"], 
   async (categorySlug: string, slug: string) => {
     const category = foreignConsultancySlugToCategory(categorySlug);
     if (!category) return null;
@@ -94,13 +100,40 @@ export async function countForeignConsultancyContentsForAdmin(
   });
 }
 
-export const findActiveForeignConsultancyContentsByCategorySlug = publicQuery("findActiveForeignConsultancyContentsByCategorySlug", async (
+/** Liste/panel kartlarının kullandığı çeviri alanları. */
+const LIST_TRANSLATION_FIELDS = ["name", "excerpt", "shortDescription", "processingTime"] as const;
+
+/**
+ * `translationsJson` tüm dillerde tam içeriği (bölüm metinleri dahil, kayıt başına 30–130 KB) taşır.
+ * Listeler yalnızca başlık/özet çevirisini kullandığı için cache'e kırpılmış hali yazılır:
+ * aksi halde liste cache kaydı Next'in 2 MB sınırını aşıp hiç cache'lenmez ve her sayfa
+ * üretiminde DB'den MB'larca veri çekilir.
+ */
+function pickListTranslationsJson(json: string | null): string | null {
+  const translations = parseForeignConsultancyTranslationsJson(json);
+  const picked: ForeignConsultancyTranslations = {};
+
+  for (const [locale, fields] of Object.entries(translations) as Array<
+    [keyof ForeignConsultancyTranslations, ForeignConsultancyTranslatableFields | undefined]
+  >) {
+    if (!fields) continue;
+    const listFields: ForeignConsultancyTranslatableFields = {};
+    for (const key of LIST_TRANSLATION_FIELDS) {
+      if (fields[key] !== undefined) listFields[key] = fields[key];
+    }
+    picked[locale] = listFields;
+  }
+
+  return serializeForeignConsultancyTranslations(picked);
+}
+
+export const findActiveForeignConsultancyContentsByCategorySlug = publicQuery("findActiveForeignConsultancyContentsByCategorySlug", ["foreignConsultancy"], async (
   categorySlug: string,
 ) => {
   const category = foreignConsultancySlugToCategory(categorySlug);
   if (!category) return [];
 
-  return prisma.foreignConsultancyContent.findMany({
+  const rows = await prisma.foreignConsultancyContent.findMany({
     where: {
       ...active,
       category: category as ForeignConsultancyCategory,
@@ -108,6 +141,11 @@ export const findActiveForeignConsultancyContentsByCategorySlug = publicQuery("f
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
     select: listSelect,
   });
+
+  return rows.map((row) => ({
+    ...row,
+    translationsJson: pickListTranslationsJson(row.translationsJson),
+  }));
 });
 
 export async function findForeignConsultancyContentsForSitemap() {
@@ -122,7 +160,7 @@ export async function findForeignConsultancyContentsForSitemap() {
   });
 }
 
-export const findForeignConsultancyCategoryPageByCategorySlug = publicQuery("findForeignConsultancyCategoryPageByCategorySlug", 
+export const findForeignConsultancyCategoryPageByCategorySlug = publicQuery("findForeignConsultancyCategoryPageByCategorySlug", ["foreignConsultancy"], 
   async (categorySlug: string) => {
     const category = foreignConsultancySlugToCategory(categorySlug);
     if (!category) return null;

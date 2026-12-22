@@ -15,14 +15,14 @@ const programListInclude = {
 } as const;
 
 /** Path çözümleme için hafif slug kontrolü (tam detay yüklemez). */
-export const findVisaProgramSlugExists = publicQuery("findVisaProgramSlugExists", async (countryId: string, slug: string) => {
+export const findVisaProgramSlugExists = publicQuery("findVisaProgramSlugExists", ["visaPrograms"], async (countryId: string, slug: string) => {
   return prisma.visaProgram.findFirst({
     where: { countryId, slug, ...active },
     select: { id: true, slug: true },
   });
 });
 
-export const findVisaProgramByCountryAndSlug = publicQuery("findVisaProgramByCountryAndSlug", async (countryId: string, slug: string) => {
+export const findVisaProgramByCountryAndSlug = publicQuery("findVisaProgramByCountryAndSlug", ["visaPrograms", "countries", "categories", "faqs"], async (countryId: string, slug: string) => {
   return prisma.visaProgram.findFirst({
     where: { countryId, slug, ...active },
     select: visaProgramPublicDetailSelect,
@@ -39,7 +39,7 @@ export async function findProgramsByCategory(categoryId: string) {
   });
 }
 
-export const findProgramsByCountryAndCategory = publicQuery("findProgramsByCountryAndCategory", async (countryId: string, categoryId: string) => {
+export const findProgramsByCountryAndCategory = publicQuery("findProgramsByCountryAndCategory", ["visaPrograms"], async (countryId: string, categoryId: string) => {
   return prisma.visaProgram.findMany({
     where: {
       countryId,
@@ -57,7 +57,7 @@ export const findProgramsByCountryAndCategory = publicQuery("findProgramsByCount
   });
 });
 
-export const findFeaturedPrograms = publicQuery("findFeaturedPrograms", async (limit?: number) => {
+export const findFeaturedPrograms = publicQuery("findFeaturedPrograms", ["visaPrograms", "countries"], async (limit?: number) => {
   return prisma.visaProgram.findMany({
     where: { isFeatured: true, ...active },
     orderBy: { sortOrder: "asc" },
@@ -80,7 +80,7 @@ export async function findAllActivePrograms() {
   });
 }
 
-export const findAllProgramsForListing = publicQuery("findAllProgramsForListing", async () => {
+export const findAllProgramsForListing = publicQuery("findAllProgramsForListing", ["visaPrograms", "countries", "categories"], async () => {
   return prisma.visaProgram.findMany({
     where: {
       ...active,
@@ -115,7 +115,7 @@ export async function findLatestPublishedPrograms(limit?: number) {
   });
 }
 
-export const findPublishedProgramsByCountryId = publicQuery("findPublishedProgramsByCountryId", async (countryId: string) => {
+export const findPublishedProgramsByCountryId = publicQuery("findPublishedProgramsByCountryId", ["visaPrograms", "countries"], async (countryId: string) => {
   return prisma.visaProgram.findMany({
     where: { isActive: true, countryId },
     orderBy: [{ publishedAt: "desc" }, { updatedAt: "desc" }],
@@ -131,7 +131,7 @@ export const findPublishedProgramsByCountryId = publicQuery("findPublishedProgra
 });
 
 /** Ülke panelinde kategori altında listelenecek yayınlanmış programlar. */
-export const findPanelProgramsByCountry = publicQuery("findPanelProgramsByCountry", async (countryId: string) => {
+export const findPanelProgramsByCountry = publicQuery("findPanelProgramsByCountry", ["visaPrograms"], async (countryId: string) => {
   return prisma.visaProgram.findMany({
     where: {
       countryId,

@@ -192,7 +192,7 @@ export async function repairProgramItemAction(
 
   const result = await repairProgramContentFromEagvs(trimmedProgramId, trimmedUrl);
   if (result.status !== "error") {
-    revalidatePublicSite();
+    revalidatePublicSite("visaPrograms");
   }
   return { ok: result.status !== "error", result };
 }

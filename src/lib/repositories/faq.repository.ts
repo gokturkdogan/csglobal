@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { publicQuery } from "@/lib/cache/public-cache";
 
-export const findHomepageFaqs = publicQuery("findHomepageFaqs", async (limit: number = 6) => {
+export const findHomepageFaqs = publicQuery("findHomepageFaqs", ["faqs"], async (limit: number = 6) => {
   return prisma.faq.findMany({
     where: {
       isActive: true,

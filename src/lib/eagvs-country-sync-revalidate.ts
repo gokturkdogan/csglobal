@@ -5,7 +5,8 @@ import { revalidateSitemap } from "@/lib/sitemap-revalidate";
 import type { EagvsCountrySyncResult } from "@/lib/eagvs-country-sync";
 
 export function revalidateAfterEagvsCountrySync(result: EagvsCountrySyncResult): void {
-  revalidatePublicSite();
+  // EAGVS senkronu ülke detayı, kategori, konsolosluk, döküman ve program tablolarına yazar.
+  revalidatePublicSite("countries", "categories", "consulates", "siteAssets", "visaPrograms");
   revalidatePath(`/${result.countrySlug}`);
   revalidatePath("/admin/countries");
   revalidatePath(`/admin/countries/${result.countryId}`);

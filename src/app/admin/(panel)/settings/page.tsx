@@ -1,5 +1,5 @@
 import { getSiteSettings } from "@/lib/settings";
-import { updateSettingsAction } from "@/lib/admin-actions";
+import { refreshPublicSiteCacheAction, updateSettingsAction } from "@/lib/admin-actions";
 import {
   AdminField,
   AdminFormSection,
@@ -43,6 +43,15 @@ export default async function AdminSettingsPage() {
         </AdminFormSection>
 
         <AdminSubmitButton>Ayarları kaydet</AdminSubmitButton>
+      </AdminActionForm>
+
+      <AdminActionForm action={refreshPublicSiteCacheAction} className="max-w-2xl">
+        <AdminFormSection
+          title="Site önbelleği"
+          description="Panelden yaptığınız kayıtlar ilgili sayfaları otomatik yeniler; bu düğmeye normalde gerek yoktur. Veritabanı panel dışından (script, toplu içe aktarma, elle SQL) değiştirildiyse kullanın. Sayfalar ilk ziyarette yeniden oluşturulacağı için sık kullanmayın."
+        >
+          <AdminSubmitButton loadingLabel="Yenileniyor…">Site önbelleğini yenile</AdminSubmitButton>
+        </AdminFormSection>
       </AdminActionForm>
     </div>
   );

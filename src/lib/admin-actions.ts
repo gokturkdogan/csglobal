@@ -140,7 +140,7 @@ export async function updateSettingsAction(formData: FormData): Promise<AdminAct
       .filter((entry): entry is { key: typeof keys[number]; value: string } => entry !== null);
 
     await upsertSiteSettingsBatch(entries);
-    revalidatePublicSite();
+    revalidatePublicSite("settings");
     revalidatePath("/");
     revalidatePath("/iletisim");
     revalidatePath("/hakkimizda");
@@ -148,6 +148,27 @@ export async function updateSettingsAction(formData: FormData): Promise<AdminAct
   } catch (error) {
     return adminFailure(
       adminErrorMessage(error, "Site ayarları kaydedilemedi. Lütfen tekrar deneyin."),
+    );
+  }
+}
+
+/**
+ * Tüm public önbelleği (veri + sayfalar) geçersiz kılar. Panelden yapılan kayıtlar kendi
+ * kapsamlarını zaten yeniler; bu yalnızca DB panel dışından değiştirildiğinde
+ * (prisma/ scriptleri, elle SQL, toplu içe aktarma) gerekir.
+ */
+export async function refreshPublicSiteCacheAction(): Promise<AdminActionResult> {
+  await requireAdmin();
+
+  try {
+    revalidatePublicSite();
+    revalidateSitemap();
+    return adminSuccess(
+      "Site önbelleği yenilendi. Sayfalar ilk ziyarette güncel veriyle yeniden oluşturulacak.",
+    );
+  } catch (error) {
+    return adminFailure(
+      adminErrorMessage(error, "Site önbelleği yenilenemedi. Lütfen tekrar deneyin."),
     );
   }
 }
@@ -212,7 +233,7 @@ export async function saveFixedAboutAction(formData: FormData): Promise<AdminAct
       .filter((entry): entry is { key: typeof fixedAboutKeys[number]; value: string } => true);
 
     await upsertSiteSettingsBatch(entries);
-    revalidatePublicSite();
+    revalidatePublicSite("settings");
     revalidatePath("/", "layout");
     revalidatePath("/admin/sabit-hakkimda");
 
@@ -246,7 +267,7 @@ export async function saveFeaturedCountriesAction(
     for (const country of countries) {
       revalidatePath(`/${country.slug}`);
     }
-    revalidatePublicSite();
+    revalidatePublicSite("settings");
     revalidatePath("/admin/one-cikan-ulkeler");
 
     return adminSuccess("Öne çıkan ülkeler kaydedildi.");
@@ -272,7 +293,7 @@ export async function updateHomepageAction(formData: FormData): Promise<AdminAct
       );
 
     await upsertSiteSettingsBatch(entries);
-    revalidatePublicSite();
+    revalidatePublicSite("settings");
     revalidatePath("/");
     return adminSuccess("Anasayfa ayarları kaydedildi.");
   } catch (error) {
@@ -307,7 +328,7 @@ export async function updateHomepageEditorAction(
       );
 
     await upsertSiteSettingsBatch(entries);
-    revalidatePublicSite();
+    revalidatePublicSite("settings");
     revalidatePath("/");
     return adminSuccess("Anasayfa başarıyla güncellendi.");
   } catch (error) {
@@ -491,7 +512,7 @@ export async function saveCountryAction(formData: FormData): Promise<AdminAction
           });
         }
       });
-      revalidatePublicSite();
+      revalidatePublicSite("countries", "faqs");
       revalidatePath("/");
       revalidatePath(`/${data.slug}`);
       revalidateSitemap();
@@ -513,7 +534,7 @@ export async function saveCountryAction(formData: FormData): Promise<AdminAction
       }
       return created;
     });
-    revalidatePublicSite();
+    revalidatePublicSite("countries", "faqs");
     revalidatePath("/");
     revalidatePath(`/${country.slug}`);
     revalidateSitemap();
@@ -544,14 +565,14 @@ export async function saveCategoryAction(formData: FormData): Promise<AdminActio
   try {
     if (id) {
       await prisma.category.update({ where: { id }, data });
-      revalidatePublicSite();
+      revalidatePublicSite("categories");
       revalidatePath("/");
       revalidateSitemap();
       return adminSuccess("Kategori başarıyla güncellendi.", `/admin/categories/${id}`);
     }
 
     const category = await prisma.category.create({ data });
-    revalidatePublicSite();
+    revalidatePublicSite("categories");
     revalidatePath("/");
     revalidateSitemap();
     return adminSuccess(
@@ -659,7 +680,7 @@ export async function saveVisaProgramAction(formData: FormData): Promise<AdminAc
       });
 
       await upsertSeoFromForm(formData, SeoEntityType.VISA_PROGRAM, id);
-      revalidatePublicSite();
+      revalidatePublicSite("visaPrograms", "seo");
       revalidatePath("/");
       revalidatePath(`/${program.country.slug}/${program.slug}`);
       revalidatePath("/admin/vize-programlari");
@@ -685,7 +706,7 @@ export async function saveVisaProgramAction(formData: FormData): Promise<AdminAc
     });
 
     await upsertSeoFromForm(formData, SeoEntityType.VISA_PROGRAM, program.id);
-    revalidatePublicSite();
+    revalidatePublicSite("visaPrograms", "seo");
     revalidatePath("/");
     revalidatePath(`/${program.country.slug}/${program.slug}`);
     revalidatePath("/admin/vize-programlari");
@@ -718,7 +739,7 @@ export async function deleteVisaProgramAction(
       },
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("visaPrograms", "faqs");
     revalidatePath("/");
     revalidatePath("/admin/vize-programlari");
     revalidatePath(`/${program.country.slug}`);
@@ -790,7 +811,7 @@ export async function saveForeignConsultancyContentAction(
 
   const revalidateForeignConsultancy = (contentSlug: string, contentCategory: ForeignConsultancyCategory) => {
     const categorySlug = foreignConsultancyCategoryToSlug(contentCategory);
-    revalidatePublicSite();
+    revalidatePublicSite("foreignConsultancy", "seo");
     revalidatePath(FOREIGN_CONSULTANCY_BASE_PATH);
     revalidatePath(`${FOREIGN_CONSULTANCY_BASE_PATH}/${categorySlug}`);
     revalidatePath(buildForeignConsultancyContentPath(categorySlug, contentSlug));
@@ -814,7 +835,7 @@ export async function saveForeignConsultancyContentAction(
 
       await upsertSeoFromForm(formData, SeoEntityType.FOREIGN_CONSULTANCY, id);
       revalidateForeignConsultancy(content.slug, content.category);
-      revalidatePublicSite();
+      revalidatePublicSite("foreignConsultancy", "seo");
       revalidatePath("/admin/yabanci-danismanlik");
       revalidateSitemap();
       return adminSuccess(
@@ -832,7 +853,7 @@ export async function saveForeignConsultancyContentAction(
 
     await upsertSeoFromForm(formData, SeoEntityType.FOREIGN_CONSULTANCY, content.id);
     revalidateForeignConsultancy(content.slug, content.category);
-    revalidatePublicSite();
+    revalidatePublicSite("foreignConsultancy", "seo");
     revalidatePath("/admin/yabanci-danismanlik");
     revalidateSitemap();
     return adminSuccess(
@@ -909,7 +930,7 @@ export async function saveForeignConsultancyCategoryPageAction(
         });
 
     await upsertSeoFromForm(formData, SeoEntityType.FOREIGN_CONSULTANCY_CATEGORY, page.id);
-    revalidatePublicSite();
+    revalidatePublicSite("foreignConsultancy", "seo");
     revalidatePath(FOREIGN_CONSULTANCY_BASE_PATH);
     revalidatePath(buildForeignConsultancyCategoryPath(categorySlug));
     revalidatePath(`/admin/yabanci-danismanlik/kategori/${categorySlug}`);
@@ -1000,7 +1021,7 @@ export async function saveBlogPostAction(formData: FormData): Promise<AdminActio
       });
 
       await upsertSeoFromForm(formData, SeoEntityType.BLOG_POST, id);
-      revalidatePublicSite();
+      revalidatePublicSite("blogs", "seo");
       revalidatePath("/");
       revalidatePath(buildBlogListPath());
       revalidatePath(buildBlogPath(post.slug));
@@ -1024,7 +1045,7 @@ export async function saveBlogPostAction(formData: FormData): Promise<AdminActio
     });
 
     await upsertSeoFromForm(formData, SeoEntityType.BLOG_POST, post.id);
-    revalidatePublicSite();
+    revalidatePublicSite("blogs", "seo");
     revalidatePath("/");
     revalidatePath(buildBlogListPath());
     revalidatePath(buildBlogPath(post.slug));
@@ -1064,7 +1085,7 @@ export async function saveVisaProgramSectionAction(
   try {
     if (id) {
       await prisma.visaProgramSection.update({ where: { id }, data });
-      revalidatePublicSite();
+      revalidatePublicSite("visaPrograms");
       revalidatePath("/");
       revalidateSitemap();
       return adminSuccess(
@@ -1074,7 +1095,7 @@ export async function saveVisaProgramSectionAction(
     }
 
     await prisma.visaProgramSection.create({ data });
-    revalidatePublicSite();
+    revalidatePublicSite("visaPrograms");
     revalidatePath("/");
     revalidateSitemap();
     return adminSuccess(
@@ -1118,7 +1139,7 @@ export async function saveConsulateAction(formData: FormData): Promise<AdminActi
         data,
         include: { country: { select: { slug: true } } },
       });
-      revalidatePublicSite();
+      revalidatePublicSite("consulates");
       revalidatePath("/admin/consulates");
       revalidatePath(`/${consulate.country.slug}`);
       revalidatePath(buildConsulatePath(consulate.country.slug, consulate.slug));
@@ -1133,7 +1154,7 @@ export async function saveConsulateAction(formData: FormData): Promise<AdminActi
       data,
       include: { country: { select: { slug: true } } },
     });
-    revalidatePublicSite();
+    revalidatePublicSite("consulates");
     revalidatePath("/admin/consulates");
     revalidatePath(`/${consulate.country.slug}`);
     revalidatePath(buildConsulatePath(consulate.country.slug, consulate.slug));
@@ -1220,7 +1241,7 @@ export async function saveAboutPageAction(formData: FormData): Promise<AdminActi
       });
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("sitePages", "settings");
     revalidatePath("/hakkimizda");
     return adminSuccess("Hakkımızda sayfası güncellendi.", "/admin/hakkimizda");
   } catch (error) {
@@ -1267,7 +1288,7 @@ export async function saveContactPageAction(formData: FormData): Promise<AdminAc
       }
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("sitePages", "settings");
     revalidatePath("/iletisim");
     return adminSuccess("İletişim sayfası güncellendi.", "/admin/iletisim");
   } catch (error) {
@@ -1322,7 +1343,7 @@ export async function saveGuidesListPageAction(formData: FormData): Promise<Admi
       });
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("sitePages", "settings");
     revalidatePath("/bloglar");
     revalidatePath("/admin/bloglarimiz");
     revalidateSitemap();
@@ -1442,7 +1463,7 @@ export async function uploadSiteAssetAction(formData: FormData): Promise<AdminAc
     for (const path of pathsToRevalidate) {
       revalidatePath(path);
     }
-    revalidatePublicSite();
+    revalidatePublicSite("siteAssets");
     revalidatePath("/admin/dokumanlar");
     revalidatePath(`/${country.slug}`);
 
@@ -1490,7 +1511,7 @@ export async function updateSiteAssetShowInMenuAction(
       select: { country: { select: { slug: true } } },
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("siteAssets");
     revalidatePath("/admin/dokumanlar");
     revalidatePath(`/${asset.country.slug}`);
     return adminSuccess(
@@ -1518,7 +1539,7 @@ export async function deleteSiteAssetAction(formData: FormData): Promise<AdminAc
       select: { id: true, fileName: true, country: { select: { slug: true } } },
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("siteAssets");
     revalidatePath("/admin/dokumanlar");
     revalidatePath(`/${asset.country.slug}`);
     revalidatePath(
@@ -1593,7 +1614,7 @@ export async function saveSitePageAction(formData: FormData): Promise<AdminActio
       },
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("sitePages");
     revalidatePath(`/${page.slug}`);
     return adminSuccess("Sayfa başarıyla güncellendi.", `/admin/site-pages/${id}`);
   } catch (error) {
@@ -1618,7 +1639,7 @@ export async function saveImmigrationOfficeAction(formData: FormData): Promise<A
         where: { id },
         data: parsed.data,
       });
-      revalidatePublicSite();
+      revalidatePublicSite("immigrationOffices");
       revalidatePath("/admin/goc-idareleri");
       revalidatePath("/araclar/goc-idaresi-bul");
       return adminSuccess(
@@ -1628,7 +1649,7 @@ export async function saveImmigrationOfficeAction(formData: FormData): Promise<A
     }
 
     const office = await prisma.immigrationOffice.create({ data: parsed.data });
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     revalidatePath("/admin/goc-idareleri");
     revalidatePath("/araclar/goc-idaresi-bul");
     return adminSuccess(
@@ -1658,7 +1679,7 @@ export async function toggleImmigrationOfficeActiveAction(
       data: { isActive: !existing.isActive },
     });
 
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     revalidatePath("/admin/goc-idareleri");
     revalidatePath("/araclar/goc-idaresi-bul");
     return adminSuccess(
@@ -1681,7 +1702,7 @@ export async function deleteImmigrationOfficeAction(
 
   try {
     await prisma.immigrationOffice.delete({ where: { id } });
-    revalidatePublicSite();
+    revalidatePublicSite("immigrationOffices");
     revalidatePath("/admin/goc-idareleri");
     revalidatePath("/araclar/goc-idaresi-bul");
     return adminSuccess("Göç İdaresi kaydı silindi.", "/admin/goc-idareleri");

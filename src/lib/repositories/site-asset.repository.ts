@@ -54,7 +54,7 @@ export async function countSiteAssetsForAdmin(filters?: AdminSiteAssetListFilter
   return prisma.siteAsset.count({ where: buildSiteAssetAdminWhere(filters) });
 }
 
-export const findSiteAssetsByCountryId = publicQuery("findSiteAssetsByCountryId", async (countryId: string) => {
+export const findSiteAssetsByCountryId = publicQuery("findSiteAssetsByCountryId", ["siteAssets"], async (countryId: string) => {
   return prisma.siteAsset.findMany({
     where: { countryId, showInMenu: true },
     orderBy: { fileName: "asc" },
@@ -70,7 +70,7 @@ export const findSiteAssetsByCountryId = publicQuery("findSiteAssetsByCountryId"
  * dosyalar 10MB'a kadar çıkabiliyor ve her görüntülemede DB'den çekilmesi Neon network
  * transfer kotasını tüketiyordu. İçerik gerektiğinde findSiteAssetFileData ile ayrıca alınır.
  */
-export const findSiteAssetForPublicView = publicQuery("findSiteAssetForPublicView", async (
+export const findSiteAssetForPublicView = publicQuery("findSiteAssetForPublicView", ["siteAssets", "countries"], async (
   id: number,
   countrySlug: string,
   fileName: string,

@@ -7,6 +7,7 @@ import { WhatsAppIcon, whatsappButtonClass } from "@/components/ui/WhatsAppIcon"
 import { LegalDisclaimer } from "@/components/layout/LegalDisclaimer";
 import { FixedAboutSection } from "@/components/layout/FixedAboutSection";
 import { GeneralInfoNotice } from "@/components/layout/GeneralInfoNotice";
+import { CurrentYear } from "@/components/layout/CurrentYear";
 import { VIZE_CONSULTANCY_LIST_PATH } from "@/lib/paths";
 import type { FixedAboutContent } from "@/lib/fixed-about";
 
@@ -154,7 +155,7 @@ export function Footer({
       <GeneralInfoNotice />
       <LegalDisclaimer />
       <div className="border-t border-slate-200 bg-slate-50 py-6 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} {siteName}
+        © <CurrentYear /> {siteName}
       </div>
     </footer>
   );

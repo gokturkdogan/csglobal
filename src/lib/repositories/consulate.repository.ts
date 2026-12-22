@@ -10,7 +10,7 @@ import {
   consulatePublicListSelect,
 } from "@/lib/repositories/public-selects";
 
-export const findActiveConsulatesByCountrySlug = publicQuery("findActiveConsulatesByCountrySlug", async (countrySlug: string) => {
+export const findActiveConsulatesByCountrySlug = publicQuery("findActiveConsulatesByCountrySlug", ["consulates", "countries"], async (countrySlug: string) => {
   return prisma.consulate.findMany({
     where: {
       isActive: true,
@@ -21,7 +21,7 @@ export const findActiveConsulatesByCountrySlug = publicQuery("findActiveConsulat
   });
 });
 
-export const findConsulateByCountryAndSlug = publicQuery("findConsulateByCountryAndSlug", async (
+export const findConsulateByCountryAndSlug = publicQuery("findConsulateByCountryAndSlug", ["consulates", "countries"], async (
   countrySlug: string,
   consulateSlug: string,
 ) => {

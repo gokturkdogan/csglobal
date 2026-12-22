@@ -11,7 +11,7 @@ export async function findAllCategories() {
   });
 }
 
-export const findCategoryBySlug = publicQuery("findCategoryBySlug", async (slug: string) => {
+export const findCategoryBySlug = publicQuery("findCategoryBySlug", ["categories"], async (slug: string) => {
   return prisma.category.findFirst({
     where: { slug, ...active },
   });
@@ -22,7 +22,7 @@ export async function findCategoryById(id: string) {
 }
 
 /** Global kategoriler + belirli ülkeye bağlı vize programları */
-export const findCategoriesWithCountryPrograms = publicQuery("findCategoriesWithCountryPrograms", async (countryId: string) => {
+export const findCategoriesWithCountryPrograms = publicQuery("findCategoriesWithCountryPrograms", ["categories", "visaPrograms"], async (countryId: string) => {
   return prisma.category.findMany({
     where: {
       isActive: true,

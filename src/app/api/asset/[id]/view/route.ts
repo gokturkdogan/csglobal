@@ -45,6 +45,29 @@ async function fetchFirstAvailableUrl(urls: string[]): Promise<Response | null> 
   return null;
 }
 
+/** Stream parça boyutu. */
+const STREAM_CHUNK_BYTES = 256 * 1024;
+
+/**
+ * Vercel function yanıtları tek parça (buffer) gönderildiğinde 4,5 MB ile sınırlı; aşan dosyalar
+ * FUNCTION_RESPONSE_PAYLOAD_TOO_LARGE hatası verir. Yükleme sınırı 10 MB olduğu için (EAGVS'ten
+ * içe aktarılan PDF'ler dahil) içerik stream olarak gönderilir; stream yanıtlarda bu sınır yoktur.
+ */
+function bytesToStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  let offset = 0;
+  return new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset >= bytes.byteLength) {
+        controller.close();
+        return;
+      }
+      const end = Math.min(offset + STREAM_CHUNK_BYTES, bytes.byteLength);
+      controller.enqueue(bytes.subarray(offset, end));
+      offset = end;
+    },
+  });
+}
+
 function streamFromDatabase(
   fileData: Uint8Array | Buffer,
   mimeType: string | null,
@@ -59,8 +82,7 @@ function streamFromDatabase(
     `inline; filename="${fileName.replace(/"/g, "")}"`,
   );
 
-  const body = Buffer.from(fileData);
-  return new NextResponse(body, { status: 200, headers });
+  return new NextResponse(bytesToStream(fileData), { status: 200, headers });
 }
 
 export async function GET(request: Request, context: RouteContext) {

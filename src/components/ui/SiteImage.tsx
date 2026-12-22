@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { canResizeOnImageCdn } from "@/lib/image-cdn";
 
 type SiteImageProps = {
   src: string;
@@ -42,6 +43,9 @@ export function SiteImage({
   if (!src) return null;
 
   if (canUseNextImage(src)) {
+    // Cloudinary/Unsplash kendi CDN'lerinde boyutlandırılır (src/lib/image-loader.ts);
+    // diğerleri (yerel /images, statik harita) olduğu gibi sunulur, Vercel görsel kotası kullanılmaz.
+    const unoptimized = !canResizeOnImageCdn(src);
     if (fill) {
       return (
         <Image
@@ -51,6 +55,7 @@ export function SiteImage({
           className={className}
           priority={priority}
           sizes={sizes}
+          unoptimized={unoptimized}
         />
       );
     }
@@ -63,6 +68,7 @@ export function SiteImage({
         className={className}
         priority={priority}
         sizes={sizes}
+        unoptimized={unoptimized}
       />
     );
   }

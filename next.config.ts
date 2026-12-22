@@ -122,13 +122,15 @@ const nextConfig: NextConfig = {
     proxyClientMaxBodySize: "500mb",
   },
   /**
-   * Vercel Image Optimization kotası (transformations + cache read/write) için:
-   * - Tek format (WebP): AVIF+WebP her görseli iki kez üretip iki kez sayıyordu.
-   * - 31 gün cache: Cloudinary URL'leri sürümlü, flagcdn statik; 1 günlük TTL her gün yeniden
-   *   transformation üretiyordu.
-   * - Daha az genişlik varyantı: 2048/3840 px gibi gereksiz büyük varyantlar kaldırıldı.
+   * Görseller Vercel Image Optimization'dan GEÇMEZ (dönüştürme + cache okuma/yazma kotası harcanmaz):
+   * - Cloudinary ve Unsplash görselleri custom loader ile kendi CDN'lerinde boyutlandırılır
+   *   (f_auto,q_auto,c_limit,w_… / ?w=&auto=format) → src/lib/image-loader.ts
+   * - Yerel /images, bayraklar ve statik harita bileşenlerde `unoptimized` ile olduğu gibi sunulur.
+   * deviceSizes/imageSizes hâlâ srcset genişliklerini belirler: az varyant = daha az Cloudinary dönüşümü.
    */
   images: {
+    loader: "custom",
+    loaderFile: "./src/lib/image-loader.ts",
     formats: ["image/webp"],
     minimumCacheTTL: 2678400,
     qualities: [75],
