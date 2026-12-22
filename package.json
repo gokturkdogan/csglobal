@@ -11,6 +11,8 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:push": "prisma db push",
+    "db:snapshot": "tsx scripts/db/snapshot.ts",
+    "db:restore": "tsx scripts/db/restore.ts",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed-countries": "tsx prisma/seed-countries.ts",
     "db:reseed-visa": "tsx prisma/reseed-visa-structure.ts",
